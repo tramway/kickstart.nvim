@@ -10,6 +10,9 @@ lint.linters_by_ft = {
   dockerfile = { 'hadolint' },
 }
 
+local eslint_d = lint.linters.eslint_d
+eslint_d.args = vim.list_extend({ '--flag', 'v10_config_lookup_from_file' }, eslint_d.args)
+
 -- To allow other plugins to add linters to require('lint').linters_by_ft,
 -- instead set linters_by_ft like this:
 -- lint.linters_by_ft = lint.linters_by_ft or {}

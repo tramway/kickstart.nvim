@@ -230,6 +230,12 @@ do
     fzf_colors = {
       ['gutter'] = '-1',
     },
+    grep = {
+      actions = {
+        -- uncomment to enable '.gitignore' toggle for grep
+        ['ctrl-r'] = { FzfLua.actions.toggle_ignore },
+      },
+    },
   }
   -- File navigation
   kset('n', '<leader>sf', '<cmd>FzfLua files<CR>', opts { desc = 'Find files' })
@@ -302,15 +308,32 @@ do
 
   -- Add Telescope-based LSP pickers when an LSP attaches to a buffer.
   -- If you later switch picker plugins, this is where to update these mappings.
+  -- Telescope merges results from all attached LSP clients (e.g. angularls + tsc)
+  -- but doesn't dedupe them. Skip entries already seen at the same file:line:col.
+  local function deduped(picker)
+    return function()
+      local make = require('telescope.make_entry').gen_from_quickfix {}
+      local seen = {}
+      picker {
+        entry_maker = function(item)
+          local key = item.filename .. ':' .. item.lnum .. ':' .. item.col
+          if seen[key] then return nil end
+          seen[key] = true
+          return make(item)
+        end,
+      }
+    end
+  end
+
   vim.api.nvim_create_autocmd('LspAttach', {
     group = vim.api.nvim_create_augroup('telescope-lsp-attach', { clear = true }),
     callback = function(event)
       local buf = event.buf
 
-      vim.keymap.set('n', 'grr', builtin.lsp_references, { buffer = buf, desc = '[G]oto [R]eferences' })
-      vim.keymap.set('n', 'gri', builtin.lsp_implementations, { buffer = buf, desc = '[G]oto [I]mplementation' })
+      vim.keymap.set('n', 'grr', deduped(builtin.lsp_references), { buffer = buf, desc = '[G]oto [R]eferences' })
+      vim.keymap.set('n', 'gri', deduped(builtin.lsp_implementations), { buffer = buf, desc = '[G]oto [I]mplementation' })
       -- To jump back, press <C-t>.
-      vim.keymap.set('n', 'grd', builtin.lsp_definitions, { buffer = buf, desc = '[G]oto [D]efinition' })
+      vim.keymap.set('n', 'grd', deduped(builtin.lsp_definitions), { buffer = buf, desc = '[G]oto [D]efinition' })
       vim.keymap.set('n', 'gO', builtin.lsp_document_symbols, { buffer = buf, desc = 'Open Document Symbols' })
       vim.keymap.set(
         'n',
@@ -318,9 +341,10 @@ do
         builtin.lsp_dynamic_workspace_symbols,
         { buffer = buf, desc = 'Open Workspace Symbols' }
       )
-      vim.keymap.set('n', 'grt', builtin.lsp_type_definitions, { buffer = buf, desc = '[G]oto [T]ype Definition' })
+      vim.keymap.set('n', 'grt', deduped(builtin.lsp_type_definitions), { buffer = buf, desc = '[G]oto [T]ype Definition' })
     end,
   })
+
   -- Override default behavior and theme when searching
   vim.keymap.set('n', '<leader>/', function()
     -- You can pass additional configuration to Telescope to change the theme, layout, etc.
@@ -474,7 +498,7 @@ do
 
     return {
       command = util.from_node_modules 'eslint_d',
-      args = { '--fix-to-stdout', '--stdin', '--stdin-filename', '$FILENAME' },
+      args = { '--flag', 'v10_config_lookup_from_file', '--fix-to-stdout', '--stdin', '--stdin-filename', '$FILENAME' },
       cwd = util.root_file { 'package.json' },
     }
   end
@@ -616,6 +640,7 @@ do
     integrations = {
       diffview = true, -- enable the diffview integration
     },
+    diff_viewer = 'diffview',
   }
   vim.keymap.set('n', '<leader>gn', '<cmd>Neogit<CR>', { desc = 'Neogit' })
 

@@ -99,6 +99,10 @@ return {
     return vim.lsp.rpc.start(cmd, dispatchers)
   end,
 
+  -- ngserver only runs its "load the companion component .ts" fallback for templates when
+  -- languageId == 'html' (what VS Code sends); Neovim would send the filetype 'htmlangular'.
+  get_language_id = function(_, ft) return ft == 'htmlangular' and 'html' or ft end,
+
   filetypes = { 'typescript', 'htmlangular' },
   root_markers = { 'angular.json', 'nx.json', 'test.json' },
 }
