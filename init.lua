@@ -578,6 +578,9 @@ do
   ---@param buf integer
   ---@param language string
   local function treesitter_try_attach(buf, language)
+    -- Check if the buffer is valid (might not be after install completes)
+    if not vim.api.nvim_buf_is_valid(buf) then return end
+
     if not vim.treesitter.language.add(language) then return end
     vim.treesitter.start(buf, language)
 
